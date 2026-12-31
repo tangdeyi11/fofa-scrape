@@ -25,6 +25,9 @@ const MAX_INTERVAL_MS = 20000;
 const RETRY_MIN_WAIT_MS = 30000;
 const RETRY_MAX_WAIT_MS = 60000;
 
+// 新增：页面加载后等待30秒
+const PAGE_WAIT_MS = 30000;
+
 // ==================== 工具函数 ====================
 
 function sleep(ms) {
@@ -209,10 +212,24 @@ async function fetchPage(page, url, name) {
     // 保留原始等待逻辑
     await page.waitForSelector('body');
 
-    // 保留原始 HTML 获取时机
+    // ==========================================
+    // 本次新增：等待30秒
+    // 观察前端初始化和异步数据加载情况
+    // ==========================================
+
+    log(
+      name,
+      `等待 ${PAGE_WAIT_MS / 1000} 秒，观察异步数据加载`
+    );
+
+    await sleep(PAGE_WAIT_MS);
+
+    log(name, '页面等待结束，开始获取 HTML');
+
+    // ==========================================
+
     const html = await page.content();
 
-    // 以下仅为诊断，不改变已经获取的 HTML
     const title = await page.title();
 
     const bodyText = await page.evaluate(() => {
@@ -355,17 +372,16 @@ async function start() {
 
       try {
 
-        // 新增：网络诊断日志
+        // 网络诊断日志
         setupNetworkLogging(page, name);
 
-        // 恢复原始 User-Agent
+        // 保留原始 User-Agent
         await page.setUserAgent(
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ' +
           'AppleWebKit/537.36 (KHTML, like Gecko) ' +
           'Chrome/115.0.0.0 Safari/537.36'
         );
 
-        // 输出当前页面实际使用的 User-Agent
         const userAgent = await page.evaluate(
           () => navigator.userAgent
         );
